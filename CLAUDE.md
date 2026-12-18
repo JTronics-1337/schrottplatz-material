@@ -8,3 +8,5 @@ Statische Web-App (GitHub Pages) für den Kranfahrer am Schrottplatz: Materialnu
 - Inventur setzt den Bestand einer Nummer neu (Buchungstyp `inv`).
 - Repo ist öffentlich: keine vertraulichen Daten hineinschreiben.
 - Vor Änderungen am Repo dem Nutzer sagen, was geändert wird.
+- Login-Seite: einfacher Zugangsschutz im Browser (SHA-256 von `benutzer:passwort` in `LOGIN_HASH`), bleibt am Gerät angemeldet bis „Abmelden“ unter „Mehr“. Kein echter Schutz, da öffentliches Repo – nur gegen zufällige Aufrufe.
+- Startgewichte stehen in `materialien.js` auf 0 und werden in der App über „Startgewicht / Inventur“ gesetzt.

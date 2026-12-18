@@ -1,9 +1,45 @@
-// Materialliste – hier die Materialnummern eintragen.
-// nr = Materialnummer, name = Bezeichnung, start = Startgewicht in kg
-// PLATZHALTER: wird durch die echte Liste ersetzt.
+// Materialliste – Schrottnummern (40 Stück)
+// nr = Schrottnummer, name = Bezeichnung (optional), start = Startgewicht in kg
+// Das Startgewicht kann auch direkt in der App unter „Mehr → Inventur“ gesetzt werden.
 window.MATERIALIEN = [
-  { nr: "100001", name: "Kreislaufschrott (Platzhalter)", start: 12000 },
-  { nr: "100002", name: "Stahlschrott Sorte 1 (Platzhalter)", start: 8500 },
-  { nr: "100003", name: "Späne (Platzhalter)", start: 3000 },
-  { nr: "100004", name: "Neuschrott (Platzhalter)", start: 5000 }
+  { nr: "3110", name: "", start: 0 },
+  { nr: "3117", name: "", start: 0 },
+  { nr: "3118", name: "", start: 0 },
+  { nr: "3602", name: "", start: 0 },
+  { nr: "3603", name: "", start: 0 },
+  { nr: "3604", name: "", start: 0 },
+  { nr: "3640", name: "", start: 0 },
+  { nr: "3721", name: "", start: 0 },
+  { nr: "3751", name: "", start: 0 },
+  { nr: "3792", name: "", start: 0 },
+  { nr: "3610", name: "", start: 0 },
+  { nr: "3967", name: "", start: 0 },
+  { nr: "3968", name: "", start: 0 },
+  { nr: "3969", name: "", start: 0 },
+  { nr: "3970", name: "", start: 0 },
+  { nr: "396C", name: "", start: 0 },
+  { nr: "3974", name: "", start: 0 },
+  { nr: "7010", name: "", start: 0 },
+  { nr: "7032", name: "", start: 0 },
+  { nr: "7037", name: "", start: 0 },
+  { nr: "2065", name: "", start: 0 },
+  { nr: "3213", name: "", start: 0 },
+  { nr: "3913", name: "", start: 0 },
+  { nr: "3914", name: "", start: 0 },
+  { nr: "5001", name: "", start: 0 },
+  { nr: "5002", name: "", start: 0 },
+  { nr: "5003", name: "", start: 0 },
+  { nr: "5004", name: "", start: 0 },
+  { nr: "5005", name: "", start: 0 },
+  { nr: "5006", name: "", start: 0 },
+  { nr: "5007", name: "", start: 0 },
+  { nr: "5008", name: "", start: 0 },
+  { nr: "5009", name: "", start: 0 },
+  { nr: "5010", name: "", start: 0 },
+  { nr: "5011", name: "", start: 0 },
+  { nr: "5012", name: "", start: 0 },
+  { nr: "5013", name: "", start: 0 },
+  { nr: "5014", name: "", start: 0 },
+  { nr: "5015", name: "", start: 0 },
+  { nr: "7195", name: "", start: 0 }
 ];
