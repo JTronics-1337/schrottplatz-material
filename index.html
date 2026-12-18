@@ -3,24 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#14181f">
+<meta name="theme-color" content="#0082b4">
 <title>Schrottplatz – Materialbilanz</title>
 <style>
 :root{
-  --bg:#14181f; --panel:#1d232c; --panel2:#262e39; --line:#33404f;
-  --text:#eef2f6; --muted:#9aa7b5; --accent:#f2a900;
-  --plus:#2fb66a; --minus:#e0483e; --warn:#ff8a3d;
+  --bg:#eef1f4; --panel:#ffffff; --panel2:#e4e9ee; --line:#cfd6dd;
+  --text:#1d2a36; --muted:#6b7884; --accent:#0082b4; --accent2:#00618a; --grey:#a4a4a4;
+  --plus:#2e9b57; --minus:#d23c32; --warn:#d9640f; --field:#f7f9fb;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--panel);
-  border-bottom:3px solid var(--accent);position:sticky;top:0;z-index:5}
-header h1{font-size:1.15rem;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  border-bottom:4px solid var(--accent);box-shadow:0 2px 6px rgba(0,0,0,.06);position:sticky;top:0;z-index:5}
+header img.logo{height:26px;display:block}
+header h1{font-size:1.05rem;margin:0;color:var(--muted);font-weight:600;border-left:2px solid var(--line);padding-left:12px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 nav{display:flex;gap:6px}
 nav button{background:var(--panel2);padding:10px 14px;border-radius:10px;font-weight:600;font-size:.95rem}
-nav button.active{background:var(--accent);color:#111}
+nav button.active{background:var(--accent);color:#fff}
 main{padding:12px}
 .view{display:none}.view.active{display:block}
 
@@ -30,9 +31,10 @@ main{padding:12px}
 .search{width:100%;padding:14px;font-size:1.1rem;border-radius:12px;border:2px solid var(--line);
   background:var(--panel);color:var(--text);margin-bottom:10px}
 .tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
-.tile{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px;text-align:left;min-height:96px;
+.tile{box-shadow:0 1px 2px rgba(0,0,0,.05);background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px;text-align:left;min-height:96px;
   display:flex;flex-direction:column;justify-content:space-between}
-.tile.sel{border-color:var(--accent);background:#2b2615}
+.tile.sel{border-color:var(--accent);background:#e6f3f9;box-shadow:0 0 0 2px var(--accent) inset}
+.tile .kg{color:var(--accent2)}
 .tile .nr{font-size:1.25rem;font-weight:800;letter-spacing:.02em}
 .tile .name{color:var(--muted);font-size:.9rem;margin:2px 0 8px}
 .tile .kg{font-size:1.35rem;font-weight:700}
@@ -51,12 +53,12 @@ main{padding:12px}
 .selinfo .name{color:var(--muted)}
 .selinfo .bestand{margin-top:4px;font-size:1.05rem}
 .hint{color:var(--muted);padding:20px 0}
-.display{background:#0d1015;border:2px solid var(--line);border-radius:12px;padding:12px 16px;margin:12px 0;
+.display{background:var(--field);border:2px solid var(--line);border-radius:12px;padding:12px 16px;margin:12px 0;
   font-size:2.6rem;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;min-height:76px}
 .display small{font-size:1.1rem;color:var(--muted);margin-left:6px}
 .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .keypad button{background:var(--panel2);font-size:1.8rem;font-weight:700;padding:16px 0;border-radius:12px;min-height:64px}
-.keypad button:active{background:#38434f}
+.keypad button:active{background:#c9d3dc}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .actions button{padding:22px 0;font-size:1.5rem;font-weight:800;border-radius:14px;color:#fff}
 .btn-plus{background:var(--plus)}.btn-minus{background:var(--minus)}
@@ -71,34 +73,40 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .p{color:var(--plus);font-weight:700}.m{color:var(--minus);font-weight:700}.i{color:var(--accent);font-weight:700}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
 .btn{background:var(--panel2);padding:14px 18px;border-radius:12px;font-weight:700}
-.btn.accent{background:var(--accent);color:#111}
-.btn.danger{background:#5a1f1b}
+.btn.accent{background:var(--accent);color:#fff}
+.btn.danger{background:var(--minus);color:#fff}
 h2{font-size:1.1rem;margin:18px 0 10px}
 .card{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .card label{display:block;color:var(--muted);margin:8px 0 4px}
 .card select,.card input{width:100%;padding:12px;font-size:1.1rem;border-radius:10px;border:2px solid var(--line);
-  background:#0d1015;color:var(--text)}
+  background:var(--field);color:var(--text)}
 
 #login{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
-#login form{background:var(--panel);border:2px solid var(--line);border-top:4px solid var(--accent);border-radius:16px;padding:24px;width:100%;max-width:380px}
+#login form{background:var(--panel);border:2px solid var(--line);border-top:5px solid var(--accent);border-radius:16px;padding:24px;box-shadow:0 6px 24px rgba(0,0,0,.08);width:100%;max-width:380px}
 #login h2{margin:0 0 4px;font-size:1.4rem}
 #login p{margin:0 0 14px;color:var(--muted)}
 #login label{display:block;color:var(--muted);margin:10px 0 4px}
-#login input{width:100%;padding:14px;font-size:1.15rem;border-radius:10px;border:2px solid var(--line);background:#0d1015;color:var(--text)}
-#login button{width:100%;margin-top:18px;padding:16px;font-size:1.2rem;font-weight:800;border-radius:12px;background:var(--accent);color:#111}
+#login input{width:100%;padding:14px;font-size:1.15rem;border-radius:10px;border:2px solid var(--line);background:var(--field);color:var(--text)}
+#login button{width:100%;margin-top:18px;padding:16px;font-size:1.2rem;font-weight:800;border-radius:12px;background:var(--accent);color:#fff}
+#login img{width:220px;max-width:80%;display:block;margin:0 0 18px}
 #loginFehler{color:var(--minus);min-height:1.3em;margin-top:10px;font-weight:600}
 body.gesperrt header,body.gesperrt main{display:none}
-.status{font-size:.85rem;padding:6px 10px;border-radius:20px;background:var(--panel2);color:var(--muted);white-space:nowrap}
+.status{font-size:.85rem;padding:6px 10px;border-radius:20px;background:var(--panel2);color:var(--muted);white-space:nowrap;cursor:pointer}
+@media(max-width:640px){header h1{display:none}header{flex-wrap:wrap}header .status{margin-left:auto}nav{width:100%}nav button{flex:1}}
 .status.ok{color:var(--plus)}.status.warn{color:var(--warn)}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0d1015;border:2px solid var(--accent);
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d2a36;color:#fff;border:2px solid var(--accent);
   padding:14px 18px;border-radius:14px;display:none;gap:14px;align-items:center;z-index:50;font-size:1.05rem;max-width:94vw}
 .toast.show{display:flex}
-.toast button{background:var(--accent);color:#111;padding:10px 14px;border-radius:10px;font-weight:800}
+.toast{width:min(94vw,520px);justify-content:space-between}
+#toastText{flex:1}
+.toast button{white-space:nowrap}
+.toast button{background:var(--accent);color:#fff;padding:10px 14px;border-radius:10px;font-weight:800}
 </style>
 </head>
 <body class="gesperrt">
 <div id="login">
   <form id="loginForm" autocomplete="on">
+    <img src="logos/voestalpine.svg" alt="voestalpine">
     <h2>Schrottplatz</h2>
     <p>Materialbilanz – bitte anmelden</p>
     <label for="lUser">Benutzername</label>
@@ -110,6 +118,7 @@ body.gesperrt header,body.gesperrt main{display:none}
   </form>
 </div>
 <header>
+  <img class="logo" src="logos/voestalpine.svg" alt="voestalpine">
   <h1>Schrottplatz – Materialbilanz</h1>
   <span id="status" class="status">…</span>
   <nav>

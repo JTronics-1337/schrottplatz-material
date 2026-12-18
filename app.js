@@ -13,7 +13,9 @@ let sb = null, user = null, buchungen = [], kanal = null;
 const fmt = n => Number(n).toLocaleString("de-AT", {maximumFractionDigits:0});
 const zeit = ts => new Date(ts).toLocaleString("de-AT", {day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function status(text, cls){ const el = $("status"); el.textContent = text; el.className = "status " + (cls||""); }
+let letzterFehler = "";
+function status(text, cls, fehler){ const el = $("status"); el.textContent = text; el.className = "status " + (cls||""); letzterFehler = fehler || ""; }
+$("status").onclick = () => { if(letzterFehler) alert("Verbindungsproblem:\n" + letzterFehler); };
 
 // Buchungen, die (z. B. ohne Netz) noch nicht hochgeladen sind
 function queueLesen(){ try{ return JSON.parse(localStorage.getItem(QUEUE_KEY)) || []; }catch(e){ return []; } }
@@ -65,7 +67,7 @@ async function laden(){
   const alle = []; const seite = 1000;
   for(let von = 0; ; von += seite){
     const {data, error} = await sb.from("buchungen").select("id,ts,nr,typ,kg").order("id", {ascending:true}).range(von, von + seite - 1);
-    if(error){ status("offline", "warn"); render(); return; }
+    if(error){ console.error(error); status("offline – antippen", "warn", (error.code ? error.code + ": " : "") + error.message); render(); return; }
     alle.push(...data);
     if(data.length < seite) break;
   }
@@ -162,7 +164,7 @@ function renderPanel(){
   $("plus").disabled = !ok;
   $("minus").disabled = !ok;
   $("vorschau").textContent = m && kg > 0
-    ? `Nach + ${fmt(bestand(m.nr)+kg)} kg  ·  nach − ${fmt(bestand(m.nr)-kg)} kg` : "";
+    ? `Bei +: ${fmt(bestand(m.nr)+kg)} kg  ·  bei −: ${fmt(bestand(m.nr)-kg)} kg` : "";
 }
 $("keypad").onclick = e => {
   const b = e.target.closest("button"); if(!b) return;
