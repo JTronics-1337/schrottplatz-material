@@ -22,5 +22,8 @@ create policy "lesen"    on public.buchungen for select to authenticated using (
 create policy "buchen"   on public.buchungen for insert to authenticated with check (user_id = auth.uid());
 create policy "loeschen" on public.buchungen for delete to authenticated using (true);
 
+-- Rechte für angemeldete Benutzer (bei neuen Projekten nicht automatisch gesetzt)
+grant select, insert, delete on public.buchungen to authenticated;
+
 -- Live-Abgleich zwischen Handy und Monitor
 alter publication supabase_realtime add table public.buchungen;
