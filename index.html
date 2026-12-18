@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#14181f">
+<title>Schrottplatz – Materialbilanz</title>
+<style>
+:root{
+  --bg:#14181f; --panel:#1d232c; --panel2:#262e39; --line:#33404f;
+  --text:#eef2f6; --muted:#9aa7b5; --accent:#f2a900;
+  --plus:#2fb66a; --minus:#e0483e; --warn:#ff8a3d;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--panel);
+  border-bottom:3px solid var(--accent);position:sticky;top:0;z-index:5}
+header h1{font-size:1.15rem;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav{display:flex;gap:6px}
+nav button{background:var(--panel2);padding:10px 14px;border-radius:10px;font-weight:600;font-size:.95rem}
+nav button.active{background:var(--accent);color:#111}
+main{padding:12px}
+.view{display:none}.view.active{display:block}
+
+/* Buchen */
+#buchen.active{display:grid;gap:12px}
+@media(min-width:900px){#buchen.active{grid-template-columns:1fr 420px;align-items:start}}
+.search{width:100%;padding:14px;font-size:1.1rem;border-radius:12px;border:2px solid var(--line);
+  background:var(--panel);color:var(--text);margin-bottom:10px}
+.tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.tile{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px;text-align:left;min-height:110px;
+  display:flex;flex-direction:column;justify-content:space-between}
+.tile.sel{border-color:var(--accent);background:#2b2615}
+.tile .nr{font-size:1.25rem;font-weight:800;letter-spacing:.02em}
+.tile .name{color:var(--muted);font-size:.9rem;margin:2px 0 8px}
+.tile .kg{font-size:1.35rem;font-weight:700}
+.tile .kg.neg{color:var(--warn)}
+
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:14px}
+@media(min-width:900px){.panel{position:sticky;top:76px}}
+@media(max-width:899px){
+  .panel{position:fixed;inset:0;border-radius:0;border:0;z-index:20;display:none;overflow:auto}
+  .panel.open{display:block}
+}
+.panel .close{display:none;float:right;background:var(--panel2);padding:8px 14px;border-radius:10px}
+@media(max-width:899px){.panel .close{display:inline-block}}
+.selinfo{min-height:70px}
+.selinfo .nr{font-size:1.6rem;font-weight:800}
+.selinfo .name{color:var(--muted)}
+.selinfo .bestand{margin-top:4px;font-size:1.05rem}
+.hint{color:var(--muted);padding:20px 0}
+.display{background:#0d1015;border:2px solid var(--line);border-radius:12px;padding:12px 16px;margin:12px 0;
+  font-size:2.6rem;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;min-height:76px}
+.display small{font-size:1.1rem;color:var(--muted);margin-left:6px}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.keypad button{background:var(--panel2);font-size:1.8rem;font-weight:700;padding:16px 0;border-radius:12px;min-height:64px}
+.keypad button:active{background:#38434f}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.actions button{padding:22px 0;font-size:1.5rem;font-weight:800;border-radius:14px;color:#fff}
+.btn-plus{background:var(--plus)}.btn-minus{background:var(--minus)}
+.actions button:disabled{opacity:.35}
+.vorschau{color:var(--muted);text-align:center;margin-top:10px;min-height:1.3em}
+
+/* Verlauf / Tabellen */
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:12px;overflow:hidden}
+th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:.95rem}
+th{background:var(--panel2);color:var(--muted);font-weight:600}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.p{color:var(--plus);font-weight:700}.m{color:var(--minus);font-weight:700}.i{color:var(--accent);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+.btn{background:var(--panel2);padding:14px 18px;border-radius:12px;font-weight:700}
+.btn.accent{background:var(--accent);color:#111}
+.btn.danger{background:#5a1f1b}
+h2{font-size:1.1rem;margin:18px 0 10px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card label{display:block;color:var(--muted);margin:8px 0 4px}
+.card select,.card input{width:100%;padding:12px;font-size:1.1rem;border-radius:10px;border:2px solid var(--line);
+  background:#0d1015;color:var(--text)}
+
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0d1015;border:2px solid var(--accent);
+  padding:14px 18px;border-radius:14px;display:none;gap:14px;align-items:center;z-index:50;font-size:1.05rem;max-width:94vw}
+.toast.show{display:flex}
+.toast button{background:var(--accent);color:#111;padding:10px 14px;border-radius:10px;font-weight:800}
+</style>
+</head>
+<body>
+<header>
+  <h1>Schrottplatz – Materialbilanz</h1>
+  <nav>
+    <button data-v="buchen" class="active">Buchen</button>
+    <button data-v="verlauf">Verlauf</button>
+    <button data-v="mehr">Mehr</button>
+  </nav>
+</header>
+
+<main>
+  <!-- BUCHEN -->
+  <section id="buchen" class="view active">
+    <div>
+      <input class="search" id="suche" placeholder="Materialnummer suchen …" inputmode="search" autocomplete="off">
+      <div class="tiles" id="tiles"></div>
+    </div>
+    <div class="panel" id="panel">
+      <button class="close" id="schliessen">✕ Zurück</button>
+      <div class="selinfo" id="selinfo"><div class="hint">Material links antippen, dann kg vom Kran eingeben.</div></div>
+      <div class="display" id="anzeige">0<small>kg</small></div>
+      <div class="keypad" id="keypad">
+        <button>7</button><button>8</button><button>9</button>
+        <button>4</button><button>5</button><button>6</button>
+        <button>1</button><button>2</button><button>3</button>
+        <button data-k="C">C</button><button>0</button><button data-k="B">⌫</button>
+      </div>
+      <div class="actions">
+        <button class="btn-minus" id="minus" disabled>− Abbuchen</button>
+        <button class="btn-plus" id="plus" disabled>+ Zubuchen</button>
+      </div>
+      <div class="vorschau" id="vorschau"></div>
+    </div>
+  </section>
+
+  <!-- VERLAUF -->
+  <section id="verlauf" class="view">
+    <div class="row">
+      <button class="btn" id="undoLast">↶ Letzte Buchung rückgängig</button>
+    </div>
+    <table>
+      <thead><tr><th>Zeit</th><th>Material</th><th class="num">kg</th><th class="num">Bestand danach</th></tr></thead>
+      <tbody id="logBody"></tbody>
+    </table>
+  </section>
+
+  <!-- MEHR -->
+  <section id="mehr" class="view">
+    <h2>Übersicht Bestand</h2>
+    <table>
+      <thead><tr><th>Material</th><th>Bezeichnung</th><th class="num">Start</th><th class="num">Bestand</th></tr></thead>
+      <tbody id="sumBody"></tbody>
+    </table>
+
+    <h2>Export</h2>
+    <div class="row">
+      <button class="btn accent" id="expLog">Verlauf als Excel (CSV)</button>
+      <button class="btn accent" id="expSum">Bestand als Excel (CSV)</button>
+    </div>
+
+    <h2>Inventur – Bestand neu setzen</h2>
+    <div class="card">
+      <label for="invMat">Material</label>
+      <select id="invMat"></select>
+      <label for="invKg">Tatsächlicher Bestand in kg</label>
+      <input id="invKg" type="number" inputmode="numeric" min="0" step="1">
+      <div class="row" style="margin-top:12px"><button class="btn accent" id="invSet">Bestand setzen</button></div>
+    </div>
+
+    <h2>Zurücksetzen</h2>
+    <div class="card">
+      <p style="margin-top:0;color:var(--muted)">Löscht alle Buchungen auf diesem Gerät. Vorher am besten den Verlauf exportieren.</p>
+      <button class="btn danger" id="reset">Alle Buchungen löschen</button>
+    </div>
+    <p style="color:var(--muted);font-size:.85rem">Die Buchungen werden nur auf diesem Gerät im Browser gespeichert.</p>
+  </section>
+</main>
+
+<div class="toast" id="toast"><span id="toastText"></span><button id="toastUndo">Rückgängig</button></div>
+
+<script src="materialien.js"></script>
+<script>
+"use strict";
+const KEY = "schrottplatz-material-v1";
+const MAT = (window.MATERIALIEN || []).map(m => ({nr:String(m.nr), name:m.name||"", start:Number(m.start)||0}));
+
+// ---------- Speicher ----------
+let buchungen = [];
+function laden(){ try{ buchungen = JSON.parse(localStorage.getItem(KEY)) || []; }catch(e){ buchungen = []; } }
+function speichern(){ try{ localStorage.setItem(KEY, JSON.stringify(buchungen)); }catch(e){ alert("Speichern nicht möglich – bitte Verlauf exportieren."); } }
+laden();
+
+// ---------- Rechnen ----------
+// typ: "+" zubuchen, "-" abbuchen, "inv" Inventur (setzt Bestand)
+function bestand(nr, bisIndex){
+  const m = MAT.find(x => x.nr === nr); let b = m ? m.start : 0;
+  const ende = bisIndex === undefined ? buchungen.length : bisIndex + 1;
+  for(let i = 0; i < ende; i++){
+    const x = buchungen[i]; if(x.nr !== nr) continue;
+    if(x.typ === "inv") b = x.kg; else if(x.typ === "+") b += x.kg; else b -= x.kg;
+  }
+  return b;
+}
+const fmt = n => n.toLocaleString("de-AT", {maximumFractionDigits:0});
+const zeit = ts => new Date(ts).toLocaleString("de-AT", {day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---------- Ansichten ----------
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === b.dataset.v));
+  render();
+});
+
+let gewaehlt = null, eingabe = "";
+
+function renderTiles(){
+  const q = document.getElementById("suche").value.trim().toLowerCase();
+  document.getElementById("tiles").innerHTML = MAT
+    .filter(m => !q || m.nr.toLowerCase().includes(q) || m.name.toLowerCase().includes(q))
+    .map(m => { const b = bestand(m.nr);
+      return `<button class="tile${m.nr===gewaehlt?" sel":""}" data-nr="${esc(m.nr)}">
+        <div><div class="nr">${esc(m.nr)}</div><div class="name">${esc(m.name)}</div></div>
+        <div class="kg${b<0?" neg":""}">${fmt(b)} kg</div></button>`; }).join("")
+    || `<div class="hint">Keine Materialnummer gefunden.</div>`;
+}
+document.getElementById("tiles").onclick = e => {
+  const t = e.target.closest(".tile"); if(!t) return;
+  gewaehlt = t.dataset.nr; eingabe = "";
+  document.getElementById("panel").classList.add("open");
+  render();
+};
+document.getElementById("suche").oninput = renderTiles;
+document.getElementById("schliessen").onclick = () => document.getElementById("panel").classList.remove("open");
+
+function renderPanel(){
+  const m = MAT.find(x => x.nr === gewaehlt);
+  const kg = Number(eingabe) || 0;
+  document.getElementById("selinfo").innerHTML = m
+    ? `<div class="nr">${esc(m.nr)}</div><div class="name">${esc(m.name)}</div>
+       <div class="bestand">Bestand: <b>${fmt(bestand(m.nr))} kg</b></div>`
+    : `<div class="hint">Material antippen, dann kg vom Kran eingeben.</div>`;
+  document.getElementById("anzeige").innerHTML = `${fmt(kg)}<small>kg</small>`;
+  const ok = !!m && kg > 0;
+  document.getElementById("plus").disabled = !ok;
+  document.getElementById("minus").disabled = !ok;
+  document.getElementById("vorschau").textContent = ok
+    ? `Nach + ${fmt(bestand(m.nr)+kg)} kg  ·  nach − ${fmt(bestand(m.nr)-kg)} kg` : "";
+}
+document.getElementById("keypad").onclick = e => {
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.k === "C") eingabe = "";
+  else if(b.dataset.k === "B") eingabe = eingabe.slice(0,-1);
+  else if(eingabe.length < 6) eingabe = (eingabe + b.textContent).replace(/^0+/, "");
+  renderPanel();
+};
+function buchen(typ){
+  const kg = Number(eingabe) || 0; if(!gewaehlt || kg <= 0) return;
+  const neu = bestand(gewaehlt) + (typ === "+" ? kg : -kg);
+  if(neu < 0 && !confirm(`Achtung: Bestand von ${gewaehlt} wird negativ (${fmt(neu)} kg). Trotzdem buchen?`)) return;
+  buchungen.push({ts:Date.now(), nr:gewaehlt, typ, kg});
+  speichern(); eingabe = "";
+  toast(`${gewaehlt}: ${typ} ${fmt(kg)} kg → ${fmt(neu)} kg`);
+  document.getElementById("panel").classList.remove("open");
+  render();
+}
+document.getElementById("plus").onclick = () => buchen("+");
+document.getElementById("minus").onclick = () => buchen("-");
+
+// ---------- Rückgängig ----------
+let toastTimer;
+function toast(text){
+  document.getElementById("toastText").textContent = text;
+  const t = document.getElementById("toast"); t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 8000);
+}
+function undo(){
+  const x = buchungen[buchungen.length-1]; if(!x) return;
+  buchungen.pop(); speichern();
+  document.getElementById("toast").classList.remove("show");
+  render();
+}
+document.getElementById("toastUndo").onclick = undo;
+document.getElementById("undoLast").onclick = () => {
+  const x = buchungen[buchungen.length-1];
+  if(!x){ alert("Keine Buchungen vorhanden."); return; }
+  if(confirm(`Letzte Buchung löschen?\n${zeit(x.ts)} – ${x.nr}: ${x.typ==="inv"?"Inventur":x.typ} ${fmt(x.kg)} kg`)) undo();
+};
+
+// ---------- Verlauf & Übersicht ----------
+function renderLog(){
+  const rows = [];
+  for(let i = buchungen.length-1; i >= 0 && rows.length < 300; i--){
+    const x = buchungen[i];
+    const cls = x.typ === "+" ? "p" : x.typ === "-" ? "m" : "i";
+    const txt = x.typ === "inv" ? `Inventur ${fmt(x.kg)}` : `${x.typ} ${fmt(x.kg)}`;
+    rows.push(`<tr><td>${zeit(x.ts)}</td><td>${esc(x.nr)}</td><td class="num ${cls}">${txt}</td><td class="num">${fmt(bestand(x.nr,i))}</td></tr>`);
+  }
+  document.getElementById("logBody").innerHTML = rows.join("") || `<tr><td colspan="4" class="hint">Noch keine Buchungen.</td></tr>`;
+}
+function renderSum(){
+  document.getElementById("sumBody").innerHTML = MAT.map(m =>
+    `<tr><td>${esc(m.nr)}</td><td>${esc(m.name)}</td><td class="num">${fmt(m.start)}</td><td class="num">${fmt(bestand(m.nr))}</td></tr>`).join("");
+  const sel = document.getElementById("invMat"), alt = sel.value;
+  sel.innerHTML = MAT.map(m => `<option value="${esc(m.nr)}">${esc(m.nr)} – ${esc(m.name)}</option>`).join("");
+  if(alt) sel.value = alt;
+}
+
+// ---------- Export (Excel-taugliche CSV) ----------
+function csv(name, zeilen){
+  const text = "\ufeff" + zeilen.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(";")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type:"text/csv;charset=utf-8"}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+const heute = () => new Date().toISOString().slice(0,10);
+document.getElementById("expLog").onclick = () => csv(`Verlauf_${heute()}.csv`,
+  [["Datum","Uhrzeit","Materialnummer","Bezeichnung","Art","kg","Bestand danach kg"]].concat(
+  buchungen.map((x,i) => { const d = new Date(x.ts), m = MAT.find(y => y.nr === x.nr);
+    return [d.toLocaleDateString("de-AT"), d.toLocaleTimeString("de-AT"), x.nr, m?m.name:"",
+      x.typ==="+"?"Zubuchen":x.typ==="-"?"Abbuchen":"Inventur", x.kg, bestand(x.nr,i)]; })));
+document.getElementById("expSum").onclick = () => csv(`Bestand_${heute()}.csv`,
+  [["Materialnummer","Bezeichnung","Startgewicht kg","Bestand kg"]].concat(
+  MAT.map(m => [m.nr, m.name, m.start, bestand(m.nr)])));
+
+// ---------- Inventur & Reset ----------
+document.getElementById("invSet").onclick = () => {
+  const nr = document.getElementById("invMat").value, kg = Number(document.getElementById("invKg").value);
+  if(!nr || !(kg >= 0) || document.getElementById("invKg").value === ""){ alert("Bitte Material und kg eingeben."); return; }
+  if(!confirm(`Bestand von ${nr} auf ${fmt(kg)} kg setzen?`)) return;
+  buchungen.push({ts:Date.now(), nr, typ:"inv", kg}); speichern();
+  document.getElementById("invKg").value = ""; toast(`${nr}: Inventur → ${fmt(kg)} kg`); render();
+};
+document.getElementById("reset").onclick = () => {
+  if(!confirm("Wirklich ALLE Buchungen auf diesem Gerät löschen?")) return;
+  if(!confirm("Sicher? Das kann nicht rückgängig gemacht werden.")) return;
+  buchungen = []; speichern(); render();
+};
+
+function render(){ renderTiles(); renderPanel(); renderLog(); renderSum(); }
+render();
+</script>
+</body>
+</html>
