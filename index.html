@@ -74,7 +74,9 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
 .btn{background:var(--panel2);padding:14px 18px;border-radius:12px;font-weight:700}
 .btn.accent{background:var(--accent);color:#fff}
-.btn.klein{padding:8px 12px;font-size:.9rem}
+.btn.klein{padding:8px 12px;font-size:.9rem;margin-left:4px}
+td.nowrap{white-space:nowrap}
+@media(max-width:640px){.nrTab th:nth-child(3),.nrTab td:nth-child(3){display:none}.nrTab td.nowrap{white-space:normal;width:1%}.nrTab .btn.klein{display:block;width:118px;margin:3px 0}}
 tr.aus td{color:var(--muted);text-decoration:line-through}
 tr.aus td:last-child{text-decoration:none}
 .btn.danger{background:var(--minus);color:#fff}
@@ -189,7 +191,7 @@ body.gesperrt header,body.gesperrt main{display:none}
       <input id="nrName" autocomplete="off" placeholder="z. B. Kreislaufschrott">
       <div class="row" style="margin-top:12px"><button class="btn accent" id="nrAdd">Hinzufügen</button></div>
       <p id="nrHinweis" style="color:var(--warn);margin:0"></p>
-      <table style="margin-top:8px">
+      <table style="margin-top:8px" class="nrTab">
         <thead><tr><th>Nummer</th><th>Bezeichnung</th><th class="num">Bestand</th><th></th></tr></thead>
         <tbody id="nrListe"></tbody>
       </table>

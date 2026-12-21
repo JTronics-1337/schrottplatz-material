@@ -291,7 +291,8 @@ function renderNummern(){
   $("nrHinweis").textContent = materialAusDb ? "" : "Hinweis: Nummernverwaltung ist erst nach dem Einrichten der Tabelle „materialien“ in Supabase aktiv.";
   $("nrListe").innerHTML = ALLE.map(m => `<tr${m.aktiv?"":' class="aus"'}>
       <td>${esc(m.nr)}</td><td>${esc(m.name)}</td><td class="num">${fmt(bestand(m.nr))}</td>
-      <td class="num"><button class="btn klein" data-nr="${esc(m.nr)}" data-aktiv="${m.aktiv?0:1}">${m.aktiv?"Ausblenden":"Einblenden"}</button></td></tr>`).join("");
+      <td class="num nowrap"><button class="btn klein" data-name="${esc(m.nr)}">Bezeichnung</button>
+        <button class="btn klein" data-nr="${esc(m.nr)}" data-aktiv="${m.aktiv?0:1}">${m.aktiv?"Ausblenden":"Einblenden"}</button></td></tr>`).join("");
 }
 $("nrAdd").onclick = async () => {
   const nr = $("nrNeu").value.trim().toUpperCase(), name = $("nrName").value.trim();
@@ -309,6 +310,17 @@ $("nrAdd").onclick = async () => {
   await laden();
 };
 $("nrListe").onclick = async e => {
+  const bn = e.target.closest("button[data-name]");
+  if(bn){
+    const nr = bn.dataset.name, m = ALLE.find(x => x.nr === nr);
+    if(!materialAusDb){ alert("Die Tabelle „materialien“ ist in Supabase noch nicht eingerichtet."); return; }
+    const neu = prompt(`Bezeichnung für ${nr}:\n(leer lassen = keine Bezeichnung)`, m ? m.name : "");
+    if(neu === null) return;                       // Abbrechen
+    const {error} = await sb.from("materialien").update({name: neu.trim()}).eq("nr", nr);
+    if(error){ alert("Ändern nicht möglich: " + error.message); return; }
+    toast(`${nr}: Bezeichnung gespeichert`, false);
+    await laden(); return;
+  }
   const b = e.target.closest("button[data-nr]"); if(!b) return;
   const nr = b.dataset.nr, aktiv = b.dataset.aktiv === "1";
   if(!aktiv && !confirm(`Nummer ${nr} ausblenden?\nDie Buchungen bleiben erhalten, die Kachel verschwindet nur.`)) return;
