@@ -74,6 +74,9 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
 .btn{background:var(--panel2);padding:14px 18px;border-radius:12px;font-weight:700}
 .btn.accent{background:var(--accent);color:#fff}
+.btn.klein{padding:8px 12px;font-size:.9rem}
+tr.aus td{color:var(--muted);text-decoration:line-through}
+tr.aus td:last-child{text-decoration:none}
 .btn.danger{background:var(--minus);color:#fff}
 h2{font-size:1.1rem;margin:18px 0 10px}
 .card{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
@@ -176,6 +179,20 @@ body.gesperrt header,body.gesperrt main{display:none}
     <div class="row">
       <button class="btn accent" id="expLog">Verlauf als Excel (CSV)</button>
       <button class="btn accent" id="expSum">Bestand als Excel (CSV)</button>
+    </div>
+
+    <h2>Nummern verwalten</h2>
+    <div class="card">
+      <label for="nrNeu">Neue Schrottnummer</label>
+      <input id="nrNeu" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="z. B. 3975">
+      <label for="nrName">Bezeichnung (optional)</label>
+      <input id="nrName" autocomplete="off" placeholder="z. B. Kreislaufschrott">
+      <div class="row" style="margin-top:12px"><button class="btn accent" id="nrAdd">Hinzufügen</button></div>
+      <p id="nrHinweis" style="color:var(--warn);margin:0"></p>
+      <table style="margin-top:8px">
+        <thead><tr><th>Nummer</th><th>Bezeichnung</th><th class="num">Bestand</th><th></th></tr></thead>
+        <tbody id="nrListe"></tbody>
+      </table>
     </div>
 
     <h2>Startgewicht / Inventur – Bestand setzen</h2>

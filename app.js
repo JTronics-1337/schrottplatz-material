@@ -2,7 +2,18 @@
 // Schrottplatz – Materialbilanz
 // Buchungen liegen zentral in Supabase (Tabelle "buchungen"), Login über Supabase Auth.
 
-const MAT = (window.MATERIALIEN || []).map(m => ({nr:String(m.nr), name:m.name||"", start:Number(m.start)||0}));
+// Materialliste: kommt aus der Tabelle "materialien" in Supabase.
+// materialien.js dient nur als Ersatz, falls die Tabelle (noch) nicht erreichbar ist.
+// Sortierung: Nummern links mit Nullen aufgefüllt, dann Zeichen für Zeichen (3969 < 396C < 3970 < 5001)
+const sortKey = nr => nr.toUpperCase().padStart(12, "0");
+const sortNr = (a, b) => sortKey(a.nr) < sortKey(b.nr) ? -1 : sortKey(a.nr) > sortKey(b.nr) ? 1 : 0;
+let ALLE = [], MAT = [];
+function setMaterial(liste){
+  ALLE = liste.map(m => ({nr:String(m.nr).trim(), name:m.name||"", start:Number(m.start)||0, aktiv:m.aktiv !== false})).sort(sortNr);
+  MAT = ALLE.filter(m => m.aktiv);
+}
+setMaterial(window.MATERIALIEN || []);
+let materialAusDb = false;
 const EMAIL_DOMAIN = "@schrottplatz.local";      // Benutzername "xyz" → xyz@schrottplatz.local
 const QUEUE_KEY = "schrottplatz-material-warteschlange";
 const $ = id => document.getElementById(id);
@@ -62,8 +73,13 @@ async function angemeldet(u){
 }
 
 // ---------- Daten laden / Live-Abgleich ----------
+async function materialLaden(){
+  const {data, error} = await sb.from("materialien").select("nr,name,aktiv").limit(5000);
+  if(!error && data && data.length){ setMaterial(data); materialAusDb = true; }
+}
 async function laden(){
   status("lädt …");
+  await materialLaden();
   const alle = []; const seite = 1000;
   for(let von = 0; ; von += seite){
     const {data, error} = await sb.from("buchungen").select("id,ts,nr,typ,kg").order("id", {ascending:true}).range(von, von + seite - 1);
@@ -83,6 +99,7 @@ function live(){
   if(kanal) sb.removeChannel(kanal);
   kanal = sb.channel("buchungen-live")
     .on("postgres_changes", {event:"*", schema:"public", table:"buchungen"}, () => laden())
+    .on("postgres_changes", {event:"*", schema:"public", table:"materialien"}, () => laden())
     .subscribe();
 }
 // beim Zurückkehren zur Seite / wenn Netz wieder da: neu laden
@@ -105,7 +122,7 @@ async function warteschlangeSenden(){
 function alleBuchungen(){ return buchungen.concat(queueLesen().map(b => ({...b, offen:true}))); }
 function bestand(nr, bisIndex){
   const liste = alleBuchungen();
-  const m = MAT.find(x => x.nr === nr); let b = m ? m.start : 0;
+  const m = ALLE.find(x => x.nr === nr); let b = m ? m.start : 0;
   const ende = bisIndex === undefined ? liste.length : bisIndex + 1;
   for(let i = 0; i < ende; i++){
     const x = liste[i]; if(x.nr !== nr) continue;
@@ -191,8 +208,9 @@ $("minus").onclick = () => buchen("-");
 
 // ---------- Rückgängig ----------
 let toastTimer;
-function toast(text){
+function toast(text, rueckgaengig = true){
   $("toastText").textContent = text;
+  $("toastUndo").style.display = rueckgaengig ? "" : "none";
   const t = $("toast"); t.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 8000);
 }
@@ -241,7 +259,7 @@ function csv(name, zeilen){
 const heute = () => new Date().toISOString().slice(0,10);
 $("expLog").onclick = () => { const liste = alleBuchungen(); csv(`Verlauf_${heute()}.csv`,
   [["Datum","Uhrzeit","Materialnummer","Bezeichnung","Art","kg","Bestand danach kg"]].concat(
-  liste.map((x,i) => { const d = new Date(x.ts), m = MAT.find(y => y.nr === x.nr);
+  liste.map((x,i) => { const d = new Date(x.ts), m = ALLE.find(y => y.nr === x.nr);
     return [d.toLocaleDateString("de-AT"), d.toLocaleTimeString("de-AT"), x.nr, m?m.name:"",
       x.typ==="+"?"Zubuchen":x.typ==="-"?"Abbuchen":"Inventur", x.kg, bestand(x.nr,i)]; }))); };
 $("expSum").onclick = () => csv(`Bestand_${heute()}.csv`,
@@ -268,5 +286,36 @@ $("abmelden").onclick = async () => {
   await sb.auth.signOut();
 };
 
-function render(){ renderTiles(); renderPanel(); renderLog(); renderSum(); }
+// ---------- Nummern verwalten ----------
+function renderNummern(){
+  $("nrHinweis").textContent = materialAusDb ? "" : "Hinweis: Nummernverwaltung ist erst nach dem Einrichten der Tabelle „materialien“ in Supabase aktiv.";
+  $("nrListe").innerHTML = ALLE.map(m => `<tr${m.aktiv?"":' class="aus"'}>
+      <td>${esc(m.nr)}</td><td>${esc(m.name)}</td><td class="num">${fmt(bestand(m.nr))}</td>
+      <td class="num"><button class="btn klein" data-nr="${esc(m.nr)}" data-aktiv="${m.aktiv?0:1}">${m.aktiv?"Ausblenden":"Einblenden"}</button></td></tr>`).join("");
+}
+$("nrAdd").onclick = async () => {
+  const nr = $("nrNeu").value.trim().toUpperCase(), name = $("nrName").value.trim();
+  if(!nr){ alert("Bitte eine Nummer eingeben."); return; }
+  if(!/^[0-9A-Z][0-9A-Z.\-\/]{0,19}$/.test(nr)){ alert("Nummer darf nur Ziffern, Buchstaben, Punkt, Bindestrich oder / enthalten."); return; }
+  const da = ALLE.find(m => m.nr.toUpperCase() === nr);
+  if(da && da.aktiv){ alert(`Nummer ${da.nr} gibt es schon.`); return; }
+  if(!materialAusDb){ alert("Die Tabelle „materialien“ ist in Supabase noch nicht eingerichtet."); return; }
+  const {error} = da
+    ? await sb.from("materialien").update({aktiv:true, name: name || da.name}).eq("nr", da.nr)
+    : await sb.from("materialien").insert({nr, name});
+  if(error){ alert("Hinzufügen nicht möglich: " + error.message); return; }
+  $("nrNeu").value = ""; $("nrName").value = "";
+  toast(da ? `${da.nr} wieder eingeblendet` : `Nummer ${nr} hinzugefügt`, false);
+  await laden();
+};
+$("nrListe").onclick = async e => {
+  const b = e.target.closest("button[data-nr]"); if(!b) return;
+  const nr = b.dataset.nr, aktiv = b.dataset.aktiv === "1";
+  if(!aktiv && !confirm(`Nummer ${nr} ausblenden?\nDie Buchungen bleiben erhalten, die Kachel verschwindet nur.`)) return;
+  const {error} = await sb.from("materialien").update({aktiv}).eq("nr", nr);
+  if(error){ alert("Ändern nicht möglich: " + error.message); return; }
+  await laden();
+};
+
+function render(){ renderTiles(); renderPanel(); renderLog(); renderSum(); renderNummern(); }
 render();
